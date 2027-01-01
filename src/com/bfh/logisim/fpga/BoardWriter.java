@@ -75,7 +75,7 @@ class BoardWriter {
       // FIXME: clock pin should be optional... some use an internal oscillator?
       sb.append("    <Clock")
         .append(a("pin",        chip.ClockPinLocation))
-        .append(a("frequency", "" + chip.ClockFrequency));
+        .append(a("frequency", "" + chip.ClockSpeed));
       if (chip.ClockIOStandard != IoStandard.DEFAULT)
         sb.append(a("ioStandard", "" + chip.ClockIOStandard.xml));
       // if (chip.ClockPullBehavior != PullBehavior.NONE)

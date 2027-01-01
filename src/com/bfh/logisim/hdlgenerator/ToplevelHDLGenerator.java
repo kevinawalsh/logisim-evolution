@@ -214,8 +214,9 @@ public class ToplevelHDLGenerator extends HDLGenerator {
 
     out.comment("signal assignments for unmapped I/O board resources");
     for (PinBindings.UnmappedPin p : ioResources.getUnmappedPins()) {
-      if (!p.isInput)
-        out.assign(p.netName(), p.drivenValue == 1 ? "1'b1" : "1'b0");
+      if (!p.isInput) {  
+        out.assign(p.netName(), p.drivenValue == 1 ? out.one : out.zero);
+      }
     }
     // Unmapped input pins appear as ports but need no internal assignment.
     out.stmt();

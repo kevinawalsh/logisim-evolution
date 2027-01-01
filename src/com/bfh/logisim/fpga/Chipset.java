@@ -150,7 +150,7 @@ public class Chipset {
       multiplier = 1000000.0;
       rate = rate.substring(0, rate.length() - 3);
     } else if (rate.endsWith("ghz")) {
-      multiplier = 10000000000.0;
+      multiplier = 1000000000.0;
       rate = rate.substring(0, rate.length() - 3);
     } else if (rate.endsWith("hz")) {
       multiplier = 1.0;

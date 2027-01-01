@@ -351,13 +351,18 @@ public class PinBindings {
     });
 
     // Walk all board resources; for each uncovered bit, create an UnmappedPin.
+    HashSet<String> processedPins = new HashSet<>();
     unmappedPins = new ArrayList<>();
     int nextInputSeqno = finalizedCounts.in;
     int nextOutputSeqno = finalizedCounts.out;
     for (BoardIO io : board.getIoComponents()) {
       Set<Integer> coveredBits = covered.getOrDefault(io, Collections.emptySet());
       for (int bit = 0; bit < io.width; bit++) {
-        if (coveredBits.contains(bit)) continue;
+        if (coveredBits.contains(bit)) {
+        	// may not be handled as unmapped, if it has multiple usages on the board
+        	processedPins.add(io.pins[bit]);   
+        	continue;
+        }
         boolean isInput;
         InputBias pull = InputBias.DO_NOT_SPECIFY;
         int drivenValue = 0;
@@ -374,11 +379,15 @@ public class PinBindings {
             drivenValue = io.idle.drivenValue(io.activity);
         }
         int seqno = isInput ? nextInputSeqno++ : nextOutputSeqno++;
-        UnmappedPin p = new UnmappedPin(io, bit, io.pins[bit], isInput, seqno, pull, drivenValue);
+        String pinLabel = io.pins[bit];
+        if (!processedPins.contains(pinLabel)) {	// make sure, that the same pin is not twice in the list
+	        UnmappedPin p = new UnmappedPin(io, bit, pinLabel, isInput, seqno, pull, drivenValue);
         unmappedPins.add(p);
+	        processedPins.add(pinLabel);
         // Register input bias so constraint generators can use getInputBias(net) uniformly.
         if (isInput)
           setInputBias(p.netName(), pull);
+        }
       }
     }
   }

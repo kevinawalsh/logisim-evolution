@@ -351,11 +351,7 @@ public class Lattice extends Toolchain {
     private boolean generateLpfFile(PinBindings ioResources) {
       // ispLEVER needs the constraints file next to the project file
       AuxFile lpf = new AuxFile(sandboxPath, PROJECT_CONSTRAINT_FILE, err);
-      if (!writeLatticeConstraintLPF(lpf, board, ioResources))
-        return false;
-
-      // Also write to ucfPath... for diamond?
-      return lpf.saveAs(sandboxPath, PROJECT_CONSTRAINT_FILE);
+      return writeLatticeConstraintLPF(lpf, board, ioResources);
     }
 
     private boolean generateRunScript() {
@@ -604,24 +600,28 @@ public class Lattice extends Toolchain {
   static void writeIoSpec(AuxFile lpf, String net, InputBias bias, IoStandard standard, DriveStrength strength) {
     String iospec = "";
 
+    if (bias != null) {
     if (bias == InputBias.PULL_UP) iospec += " PULLMODE=UP";
     else if (bias == InputBias.PULL_DOWN) iospec += " PULLMODE=DOWN";
     else if (bias == InputBias.BUS_HOLD) iospec += " PULLMODE=KEEPER";
     else if (bias == InputBias.PULL_NONE) iospec += " PULLMODE=NONE";
+    }
 
-    if (standard != IoStandard.DEFAULT)
+    if ((standard != null) && (standard != IoStandard.DEFAULT)) {
       iospec += " IO_TYPE=" + standard;
+    }
 
-    if (strength != DriveStrength.DEFAULT)
+    if ((strength != null) && (strength != DriveStrength.DEFAULT)) {
       iospec += " DRIVE=" + (strength.ma != null ? strength.ma : strength.desc);
+    }
 
-    if (!iospec.isEmpty())
+    if (!iospec.isEmpty()) {
       lpf.stmt("IOBUF PORT \"%s\"%s;", net, iospec);
+  }
   }
 
   // Create a Lattice ".lpf" constraint file
   static boolean writeLatticeConstraintLPF(AuxFile lpf, Board board, PinBindings ioResources) {
-    System.err.println("not yet tested");
     // syntax:
     //   LOCATE COMP "net" SITE "pin";
     //   IOBUF PORT "net" PULLMODE=UP/DOWN/KEEPER/NONE

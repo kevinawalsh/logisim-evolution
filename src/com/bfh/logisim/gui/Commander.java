@@ -568,7 +568,7 @@ public class Commander extends JFrame
     for (int i = 0; true ; i++) {
       if (f >= thresholds[i] || i == thresholds.length-1) {
         double scaled = f / thresholds[i];
-        String s = String.format("%.6f", scaled);
+        String s = String.format(java.util.Locale.ROOT, "%.6f", scaled);
         // Strip trailing zeros after decimal point, and bare decimal point
         s = s.replaceAll("0+$", "").replaceAll("\\.$", "");
         return s + " " + units[i];

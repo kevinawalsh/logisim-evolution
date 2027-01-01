@@ -49,6 +49,7 @@ import java.awt.event.FocusEvent;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -148,6 +149,15 @@ public class BoardEditor extends LFrame.Dialog {
     VENDORS.put("Gowin", "Gowin");
     VENDORS.put("Lattice Semiconductor", "Lattice");
     VENDORS.put("Xilinx or AMD", "Xilinx");
+  }
+
+  private static String vendorDisplayName(String internalName) {
+    for (var entry : VENDORS.entrySet()) {
+	    if (entry.getValue().equals(internalName)) {
+	        return entry.getKey();
+	    }
+    }
+    return internalName;
   }
 
   private static Color DEFAULT_BG = UIManager.getColor("TextField.background");
@@ -582,7 +592,7 @@ public class BoardEditor extends LFrame.Dialog {
     JComboBox<UnmentionedPinsBehavior> unmentionedBehavior = new JComboBox<>(UnmentionedPinsBehavior.OPTIONS);
     JTextField jtagPos = new JTextField("1");
     JComboBox<String> vendor = new JComboBox<>(VENDORS.keySet().toArray(new String[0]));
-    vendor.setEditable(true);
+    //vendor.setEditable(true);
     JTextField family = new JTextField();
     JTextField part = new JTextField();
     JTextField speed = new JTextField();
@@ -600,7 +610,7 @@ public class BoardEditor extends LFrame.Dialog {
     } else {
       // FIXME reorder these
       jtagPos.setText(""+fpga.JTAGPos);
-      vendor.setSelectedItem(fpga.Vendor);
+      vendor.setSelectedItem(vendorDisplayName(fpga.Vendor));
       family.setText(fpga.Technology);
       part.setText(fpga.Part);
       speed.setText(fpga.SpeedGrade);
@@ -608,13 +618,16 @@ public class BoardEditor extends LFrame.Dialog {
       String numpart = "50.0";
       String unit = "Hz";
       String str = fpga.ClockSpeed.trim();
+      try { double d = Double.parseDouble(str); numpart = (new BigDecimal(d)).toString(); } 
+      catch (Exception e) {
       for (int i = hz.getItemCount() - 1; i >= 0; i--) { // reverse: do Hz last
         String u = hz.getItemAt(i);
-        if (str.toLowerCase().endsWith(u)) {
+	        if (str.toLowerCase().endsWith(u.toLowerCase())) {
           numpart = str.substring(0, str.length() - u.length()).trim();
           unit = u;
           break;
         }
+      }
       }
       rate.setText(numpart);
       hz.setSelectedItem(unit);
@@ -687,7 +700,15 @@ public class BoardEditor extends LFrame.Dialog {
       dlg.setVisible(true);
       if (!ok[0])
         break;
-      long freq = getFrequency(rate.getText(), hz.getSelectedItem().toString());
+      //long freq = getFrequency(rate.getText().trim(), hz.getSelectedItem().toString());	// old
+      String freqString = rate.getText().trim() + " " + hz.getSelectedItem();
+      double f_clk = 50;
+      try {
+    	  f_clk = Chipset.freqFromString(freqString); 
+      } catch (Exception e) {
+    	  Errors.title("Invalid clock frequency ("+e.getMessage()+")");
+      }
+      long freq = (long) f_clk;
       if (freq == 0) {
         Errors.title("Error").show("Please specify a clock frequency.");
       } else if (freq == -1) {
@@ -706,7 +727,7 @@ public class BoardEditor extends LFrame.Dialog {
         Errors.title("Error").show("Please specify FPGA package.");
       } else {
         HashMap<String, String> params = new HashMap<>();
-        params.put("Clock/frequency", ""+freq);
+        params.put("Clock/frequency", ""+freqString);
         params.put("Clock/pin", clkLoc.getText());
         params.put("Clock/ioStandard", ""+clkStandard.getSelectedItem());
         String v = (String)vendor.getSelectedItem();
@@ -1014,8 +1035,11 @@ public class BoardEditor extends LFrame.Dialog {
 
     if (speed.equals("kHz"))
       multiplier = 1000;
-    if (speed.equals("MHz"))
+    else if (speed.equals("MHz"))
       multiplier = 1000000;
+    else if (speed.equals("GHz"))
+        multiplier = 1000000000;
+    
     for (int i = 0; i < str.length(); i++) {
       char c = str.charAt(i);
       if (c >= '0' && c <= '9') {
